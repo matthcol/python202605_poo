@@ -1,0 +1,7 @@
+.ipynb_checkpoints/
+.tools/
+.vscode/
+
+# data, keep input data but not opendata
+data/
+!data/top100*.*
