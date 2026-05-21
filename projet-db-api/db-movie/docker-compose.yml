@@ -23,5 +23,10 @@ services:
     depends_on:
       - db
 
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+
 volumes:
   db-data:

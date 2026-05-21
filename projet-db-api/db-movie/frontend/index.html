@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movie DB</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; background: #f5f5f5; color: #333; }
+    .container { max-width: 720px; margin: 40px auto; padding: 0 20px; }
+    h1 { font-size: 1.8rem; margin-bottom: 24px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 24px; }
+    .tab { padding: 8px 20px; border: none; border-radius: 6px; cursor: pointer; background: #ddd; font-size: 1rem; }
+    .tab.active { background: #2563eb; color: white; }
+    .card { background: white; border-radius: 10px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+    h2 { font-size: 1.2rem; margin-bottom: 16px; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 4px; color: #555; }
+    input, select { width: 100%; padding: 8px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; }
+    input:focus, select:focus { outline: 2px solid #2563eb; border-color: transparent; }
+    .row { display: flex; gap: 10px; align-items: flex-end; }
+    .row input { flex: 1; }
+    button[type=submit] { padding: 9px 22px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 1rem; white-space: nowrap; }
+    button[type=submit]:hover { background: #1d4ed8; }
+    .message { margin-top: 14px; padding: 10px 14px; border-radius: 6px; font-size: .95rem; }
+    .success { background: #dcfce7; color: #166534; }
+    .error { background: #fee2e2; color: #991b1b; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th { text-align: left; padding: 8px 12px; font-size: .85rem; color: #555; border-bottom: 2px solid #eee; }
+    td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; font-size: .95rem; }
+    tr:hover td { background: #f9f9f9; }
+    .empty { text-align: center; color: #888; padding: 24px; font-size: .95rem; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const API = "http://localhost:8000";
+
+    function App() {
+      const [tab, setTab] = React.useState("add");
+      return (
+        <div className="container">
+          <h1>🎬 Movie DB</h1>
+          <div className="tabs">
+            <button className={`tab ${tab === "add" ? "active" : ""}`} onClick={() => setTab("add")}>
+              Ajouter un film
+            </button>
+            <button className={`tab ${tab === "search" ? "active" : ""}`} onClick={() => setTab("search")}>
+              Rechercher
+            </button>
+          </div>
+          <div className="card">
+            {tab === "add" ? <AddMovie /> : <SearchMovies />}
+          </div>
+        </div>
+      );
+    }
+
+    function AddMovie() {
+      const [form, setForm] = React.useState({ title: "", year: "", duration: "" });
+      const [msg, setMsg] = React.useState(null);
+
+      const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+
+      const submit = async (e) => {
+        e.preventDefault();
+        setMsg(null);
+        try {
+          const res = await fetch(`${API}/movie`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: form.title,
+              year: parseInt(form.year),
+              duration: form.duration ? parseInt(form.duration) : null,
+            }),
+          });
+          if (!res.ok) throw new Error(`Erreur ${res.status}`);
+          const data = await res.json();
+          setMsg({ type: "success", text: `Film ajouté : ${data.title} (${data.year}) — id ${data.id}` });
+          setForm({ title: "", year: "", duration: "" });
+        } catch (err) {
+          setMsg({ type: "error", text: err.message });
+        }
+      };
+
+      return (
+        <>
+          <h2>Nouveau film</h2>
+          <form onSubmit={submit}>
+            <div className="field">
+              <label>Titre *</label>
+              <input value={form.title} onChange={set("title")} placeholder="Inception" required />
+            </div>
+            <div className="field">
+              <label>Année *</label>
+              <input type="number" value={form.year} onChange={set("year")} placeholder="2010" min="1888" required />
+            </div>
+            <div className="field">
+              <label>Durée (minutes)</label>
+              <input type="number" value={form.duration} onChange={set("duration")} placeholder="148" min="1" />
+            </div>
+            <button type="submit">Ajouter</button>
+          </form>
+          {msg && <div className={`message ${msg.type}`}>{msg.text}</div>}
+        </>
+      );
+    }
+
+    function SearchMovies() {
+      const [type, setType] = React.useState("year");
+      const [query, setQuery] = React.useState("");
+      const [movies, setMovies] = React.useState(null);
+      const [error, setError] = React.useState(null);
+
+      const search = async (e) => {
+        e.preventDefault();
+        setError(null);
+        try {
+          const url = type === "year"
+            ? `${API}/movie/by_year/${encodeURIComponent(query)}`
+            : `${API}/movie/by_title?title=${encodeURIComponent(query)}`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`Erreur ${res.status}`);
+          setMovies(await res.json());
+        } catch (err) {
+          setError(err.message);
+          setMovies(null);
+        }
+      };
+
+      return (
+        <>
+          <h2>Rechercher des films</h2>
+          <form onSubmit={search}>
+            <div className="row">
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label>Recherche par</label>
+                <select value={type} onChange={(e) => { setType(e.target.value); setQuery(""); setMovies(null); }}>
+                  <option value="year">Année</option>
+                  <option value="title">Titre</option>
+                </select>
+              </div>
+              <div className="field" style={{ flex: 1, marginBottom: 0 }}>
+                <label>{type === "year" ? "Année" : "Titre"}</label>
+                <input
+                  type={type === "year" ? "number" : "text"}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={type === "year" ? "2010" : "Inception"}
+                  required
+                />
+              </div>
+              <button type="submit">Rechercher</button>
+            </div>
+          </form>
+          {error && <div className="message error">{error}</div>}
+          {movies !== null && (
+            movies.length === 0
+              ? <p className="empty">Aucun film trouvé.</p>
+              : <table>
+                  <thead>
+                    <tr><th>Titre</th><th>Année</th><th>Durée</th></tr>
+                  </thead>
+                  <tbody>
+                    {movies.map((m) => (
+                      <tr key={m.id}>
+                        <td>{m.title}</td>
+                        <td>{m.year}</td>
+                        <td>{m.duration ? `${m.duration} min` : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+          )}
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
