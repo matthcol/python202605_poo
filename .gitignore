@@ -1,6 +1,10 @@
 .ipynb_checkpoints/
 .tools/
+.notes/
 .vscode/
+
+__pycache__/
+.pytest_cache/
 
 # data, keep input data but not opendata
 data/
