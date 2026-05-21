@@ -35,3 +35,9 @@ pip install pandas numpy matplotlib
 
 ## Python avec C/C++
 https://realpython.com/python-bindings-overview/
+
+## OS et Système de fichiers
+Modules Python
+- sys : arguments, variables environnements, infos
+- pathlib : type Path => lister, création, suppression
+- shutils : copie ou opération par lots sur les fichiers

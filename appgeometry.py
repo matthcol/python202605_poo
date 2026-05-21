@@ -14,3 +14,10 @@ d = p2.distance(p3)
 print("distance :", d)
 
 # p2.distance("pas un point")
+
+print(p2 + p3)
+print(p2 + (1.2, 3.4))
+print(p2 + 2)
+print(2 + p2)
+# print(p2 + "nope")   # TypeError: unsupported operand type(s) for +: 'Point' and 'str'
+# print("nope" + p2)     # TypeError: unsupported operand type(s) for +: 'Point' and 'str'
